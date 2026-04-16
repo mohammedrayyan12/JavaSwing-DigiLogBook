@@ -82,11 +82,19 @@ Deno.serve(async (req) => {
         `;
 
           // Call the RPC function 
-          const { error } = await supabase.rpc('exec_sql', { query: sql+rlsSql });
+          const { error: sqlError } = await supabase.rpc('exec_sql', { query: sql+rlsSql });
           
-          if (error) throw error;
+          if (sqlError) throw sqlError;
 
-          return new Response(JSON.stringify({ message: "Tables created successfully" }), {
+          // Get count of entries in configTable (to decide whether to add entries or sync them)
+          // 'head: true' means it won't fetch the actual rows, just the metadata/count
+          const { count, error: countError } = await supabase
+              .from(configTable)
+              .select('*', { count: 'exact', head: true });
+
+          if (countError) throw countError;
+
+          return new Response(JSON.stringify({ message: "Tables created successfully", configRowCount: count || 0 }), {
             headers: { "Content-Type": "application/json" },
           });
     } 
