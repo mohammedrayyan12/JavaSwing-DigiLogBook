@@ -15,6 +15,9 @@ Deno.serve(async (req) => {
 
     const funcRequested = req.headers.get("X-Function");
 
+    const configTable = Deno.env.get("CONFIG_TABLE_NAME");
+    const recordsTable = Deno.env.get("RECORDS_TABLE_NAME");
+
     // Verify Connection
     if (funcRequested == "verify-connection") {
       return new Response(JSON.stringify({ status: "connected" }), { status: 200 });
@@ -25,7 +28,7 @@ Deno.serve(async (req) => {
 
       //  Select entries that are new or have updated logout-time
       const { data, error } = await supabase
-        .from(Deno.env.get("RECORDS_TABLE_NAME") ?? '')
+        .from(recordsTable ?? '')
         .select('*')
         .or(`login_time.gt.${lastLoginTimestamp},logout_time.gt.${lastLogoutTimestamp}`);
 
@@ -40,7 +43,7 @@ Deno.serve(async (req) => {
     else if (funcRequested == "setup-db") {
         // schema definition
         const sql = `
-          CREATE TABLE IF NOT EXISTS ${Deno.env.get("CONFIG_TABLE_NAME")} (
+          CREATE TABLE IF NOT EXISTS ${configTable} (
             id SERIAL PRIMARY KEY,
             category TEXT NOT NULL,
             item_value TEXT NOT NULL,
@@ -48,7 +51,7 @@ Deno.serve(async (req) => {
             UNIQUE(category, item_value)
           );
 
-          CREATE TABLE IF NOT EXISTS ${Deno.env.get("RECORDS_TABLE_NAME")} (
+          CREATE TABLE IF NOT EXISTS ${recordsTable} (
             session_id TEXT PRIMARY KEY,
             login_time TEXT NOT NULL,
             logout_time TEXT,
@@ -60,21 +63,21 @@ Deno.serve(async (req) => {
 
         const rlsSql = `
           -- Enable RLS for Config Table
-          ALTER TABLE ${Deno.env.get("CONFIG_TABLE_NAME")} ENABLE ROW LEVEL SECURITY;
+          ALTER TABLE ${configTable} ENABLE ROW LEVEL SECURITY;
           
-          DROP POLICY IF EXISTS "Allow public read access" ON ${Deno.env.get("CONFIG_TABLE_NAME")};
+          DROP POLICY IF EXISTS "Allow public read access" ON ${configTable};
           
           CREATE POLICY "Allow public read access" 
-          ON ${Deno.env.get("CONFIG_TABLE_NAME")} 
+          ON ${configTable} 
           FOR SELECT TO anon USING (true);
           
           -- Enable RLS for Records Table 
-          ALTER TABLE ${Deno.env.get("RECORDS_TABLE_NAME")} ENABLE ROW LEVEL SECURITY;
+          ALTER TABLE ${recordsTable} ENABLE ROW LEVEL SECURITY;
 
-          DROP POLICY IF EXISTS "Client can insert logs" ON ${Deno.env.get("RECORDS_TABLE_NAME")};
+          DROP POLICY IF EXISTS "Client can insert logs" ON ${recordsTable};
           
           CREATE POLICY "Client can insert logs" 
-          ON ${Deno.env.get("RECORDS_TABLE_NAME")} 
+          ON ${recordsTable} 
           FOR INSERT TO anon WITH CHECK (true);
         `;
 
@@ -92,7 +95,6 @@ Deno.serve(async (req) => {
       const payload = await req.json();
       // Ensure we are working with an array even if only one item was sent
       const updates = Array.isArray(payload) ? payload : [payload];
-      const configTable = Deno.env.get("CONFIG_TABLE_NAME");
 
       let totalSql = "";
 
@@ -121,7 +123,7 @@ Deno.serve(async (req) => {
     else if (funcRequested == "delete-records") {
       // We only delete logs, NEVER the config table
       const { error } = await supabase
-        .from(Deno.env.get("RECORDS_TABLE_NAME") ?? '')
+        .from(recordsTable ?? '')
         .delete()
         .neq('session_id', '0'); // Hack to delete all records safely
 
@@ -130,8 +132,6 @@ Deno.serve(async (req) => {
     }
     //Kill Switch (Drop ConfigTable and RecordsTable)
     else if (funcRequested == "teardown-db") {
-      const recordsTable = Deno.env.get("RECORDS_TABLE_NAME");
-      const configTable = Deno.env.get("CONFIG_TABLE_NAME");
       
       // SQL to completely remove the tables from the database
       const sql = `DROP TABLE IF EXISTS ${recordsTable}, ${configTable};`;
