@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
             headers: { "Content-Type": "application/json" },
           });
     } 
-    // Sync options (subjects, depts) -> configTable
+    // Sync options (application -> cloud) (subjects, depts) -> configTable
     else if (funcRequested == "sync-categories") {
       const payload = await req.json();
       // Ensure we are working with an array even if only one item was sent
@@ -127,6 +127,16 @@ Deno.serve(async (req) => {
 
       return new Response(JSON.stringify({ success: true }), { status: 200 });
     }
+    // Opposite Sync Configurations (cloud -> application )
+    else if (funcRequested == "fetch-all-config") {
+      const { data, error } = await supabase
+        .from(configTable ?? '')
+        .select('category, item_value');
+
+      if (error) throw error;
+      return new Response(JSON.stringify(data), { status: 200 });
+    }
+
     // Delete records for Auto-delete -> RecordsTable
     else if (funcRequested == "delete-records") {
       // We only delete logs, NEVER the config table
