@@ -539,10 +539,83 @@ class CloudDataBaseInfo {
         }
     }
 
+    public static void fetchConfigurationFromCloud() {
+        String localDbUrl = ConfigLoader.getLocalDBUrl();
+        String confTable = ConfigLoader.config.getProperty("CONFIGURATION_TABLE");
+
+        // Fetch data from cloud
+        Object response = CloudAPI.callEdgeFunction("fetch-all-config", "{}");
+        
+        if (!(response instanceof List)) {
+            System.err.println("Configuration Sync Failed: Invalid response or Cloud Unreachable.");
+            return; 
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> cloudData = (List<Map<String, Object>>) response;
+
+        try (Connection localConn = DriverManager.getConnection(localDbUrl)) {
+            localConn.setAutoCommit(false);
+
+            // Clear local table
+            try (Statement st = localConn.createStatement()) {
+                st.executeUpdate("DELETE FROM " + confTable);
+            }
+
+            // Insert (sync)
+            String insertLocalSql = "INSERT INTO " + confTable + " (category, item_value) VALUES (?, ?)";
+            try (PreparedStatement insertStmt = localConn.prepareStatement(insertLocalSql)) {
+                for (Map<String, Object> row : cloudData) {
+                    String category = String.valueOf(row.get("category"));
+                    String itemValue = String.valueOf(row.get("item_value"));
+                    
+                    insertStmt.setString(1, category);
+                    insertStmt.setString(2, itemValue.toUpperCase());
+                    insertStmt.addBatch();
+                }
+                
+                insertStmt.executeBatch();
+                localConn.commit();
+                System.out.println("✓ Synced " + cloudData.size() + " config items from Cloud.");
+            }
+        } catch (SQLException e) {
+            System.err.println("Database Error during config sync: " + e.getMessage());
+        }
+
+        // Update memory cache so UI reflects changes immediately
+        DataPlace.configMap = HelperFunctions.loadConfigMap(localDbUrl);
+    }
+
+
 
     public static void createTables() {
-        CloudAPI.callEdgeFunction("setup-db", "{}");
+        Object rawResponse = CloudAPI.callEdgeFunction("setup-db", "{}"); // get configTable row count
         OptionsManager.syncPendingConfigurations();
+
+        //parse rawResponse to retrive count
+        if (rawResponse instanceof Map) {
+            
+            @SuppressWarnings("unchecked")
+            Map<String, Object> responseMap = (Map<String, Object>) rawResponse;
+            
+            int configRowCount = 0;  // default to 0 if something goes wrong
+            if (responseMap.containsKey("configRowCount") && responseMap.get("configRowCount") != null) {
+                // cast to Number first, then get the int value. 
+                configRowCount = ((Number) responseMap.get("configRowCount")).intValue();
+            }
+            
+            System.out.println("Cloud Config Table Row Count: " + configRowCount);
+            
+            if (configRowCount != 0) 
+                HelperFunctions.performSyncWithProgress(
+                    null, 
+                    ()->fetchConfigurationFromCloud(), // sync cloud -> application
+                    ()-> {}
+                ); 
+                
+        } else {
+            System.err.println("Setup check failed or returned unexpected format.");
+        }
     }
 
 }
