@@ -815,6 +815,20 @@ class DataPlace {
 					label.setFont(new Font("SansSerif", Font.BOLD, 14));
 					mainPanel.add(label, gbc);
 
+					// Refresh Button to sync cloud => application
+					gbc.gridx++;
+					JButton refresh = new JButton("\u27F3");
+					refresh.addActionListener(ee -> 
+						HelperFunctions.performSyncWithProgress(
+							null, 
+							()->{ CloudDataBaseInfo.fetchConfigurationFromCloud(); }, 
+							()->{}
+						)
+					);
+					mainPanel.add(refresh);
+					gbc.gridx--;
+					//
+
 					// Dynamic Options to manage
 					gbc.gridy++;
 					JButton manageCatsBtn = new JButton("+ Add / Remove Categories");
