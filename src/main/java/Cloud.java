@@ -127,46 +127,51 @@ class CloudDataBaseInfo {
         String confTable = ConfigLoader.config.getProperty("CONFIGURATION_TABLE");
 
         // Fetch data from cloud
-        Object response = CloudAPI.callEdgeFunction("fetch-all-config", "{}");
-        
-        if (!(response instanceof List)) {
-            System.err.println("Configuration Sync Failed: Invalid response or Cloud Unreachable.");
-            return; 
-        }
-
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> cloudData = (List<Map<String, Object>>) response;
-
-        try (Connection localConn = DriverManager.getConnection(localDbUrl)) {
-            localConn.setAutoCommit(false);
-
-            // Clear local table
-            try (Statement st = localConn.createStatement()) {
-                st.executeUpdate("DELETE FROM " + confTable);
+        try {
+            Object response = CloudAPI.callEdgeFunction("fetch-all-config", "{}");
+            
+            if (!(response instanceof List)) {
+                System.err.println("Configuration Sync Failed: Invalid response or Cloud Unreachable.");
+                return; 
             }
 
-            // Insert (sync)
-            String insertLocalSql = "INSERT INTO " + confTable + " (category, item_value) VALUES (?, ?)";
-            try (PreparedStatement insertStmt = localConn.prepareStatement(insertLocalSql)) {
-                for (Map<String, Object> row : cloudData) {
-                    String category = String.valueOf(row.get("category"));
-                    String itemValue = String.valueOf(row.get("item_value"));
-                    
-                    insertStmt.setString(1, category);
-                    insertStmt.setString(2, itemValue.toUpperCase());
-                    insertStmt.addBatch();
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> cloudData = (List<Map<String, Object>>) response;
+
+            try (Connection localConn = DriverManager.getConnection(localDbUrl)) {
+                localConn.setAutoCommit(false);
+
+                // Clear local table
+                try (Statement st = localConn.createStatement()) {
+                    st.executeUpdate("DELETE FROM " + confTable);
                 }
-                
-                insertStmt.executeBatch();
-                localConn.commit();
-                System.out.println("✓ Synced " + cloudData.size() + " config items from Cloud.");
-            }
-        } catch (SQLException e) {
-            System.err.println("Database Error during config sync: " + e.getMessage());
-        }
 
-        // Update memory cache so UI reflects changes immediately
-        DataPlace.configMap = HelperFunctions.loadConfigMap(localDbUrl);
+                // Insert (sync)
+                String insertLocalSql = "INSERT INTO " + confTable + " (category, item_value) VALUES (?, ?)";
+                try (PreparedStatement insertStmt = localConn.prepareStatement(insertLocalSql)) {
+                    for (Map<String, Object> row : cloudData) {
+                        String category = String.valueOf(row.get("category"));
+                        String itemValue = String.valueOf(row.get("item_value"));
+                        
+                        insertStmt.setString(1, category);
+                        insertStmt.setString(2, itemValue.toUpperCase());
+                        insertStmt.addBatch();
+                    }
+                    
+                    insertStmt.executeBatch();
+                    localConn.commit();
+                    System.out.println("✓ Synced " + cloudData.size() + " config items from Cloud.");
+                }
+            } catch (SQLException e) {
+                System.err.println("Database Error during config sync: " + e.getMessage());
+            }
+
+            // Update memory cache so UI reflects changes immediately
+            DataPlace.configMap = HelperFunctions.loadConfigMap(localDbUrl);
+
+        } catch (Exception e) {
+            System.err.println("Error: " + e.getMessage());
+        }
     }
 
 

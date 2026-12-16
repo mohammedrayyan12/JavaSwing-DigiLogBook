@@ -496,6 +496,18 @@ class DataPlace {
 						innerGbc.gridy++; addInfoDialog.add(cloudAdminKeyField, innerGbc);
 						innerGbc.gridy++; addInfoDialog.add(saveButton, innerGbc);
 						
+						cloudUrlField.addActionListener(k -> {
+							cloudKeyField.requestFocusInWindow();
+						});
+
+						cloudKeyField.addActionListener(k -> {
+							cloudAdminKeyField.requestFocusInWindow();
+						});
+
+						cloudAdminKeyField.addActionListener(k -> {
+							saveButton.doClick();
+						});
+
 						saveButton.addActionListener(eee -> {
 
 							cloudUrl = cloudUrlField.getText().trim();

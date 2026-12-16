@@ -239,6 +239,10 @@ class HelperFunctions {
             }
         });
 
+        inputField.addActionListener(e -> {
+            addBtn.doClick();
+        });
+
         footer.add(inputField, BorderLayout.CENTER);
         footer.add(addBtn, BorderLayout.EAST);
 
@@ -490,6 +494,10 @@ class HelperFunctions {
             }
 			dialog.dispose();
 		});
+
+        inputField.addActionListener(e -> {
+            addBtn.doClick();
+        });
 
 		JPanel inputRow = new JPanel(new BorderLayout(5, 0));
 		inputRow.add(inputField, BorderLayout.CENTER);
