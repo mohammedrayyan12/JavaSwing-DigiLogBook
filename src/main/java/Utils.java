@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Comparator;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,6 +30,52 @@ import javax.swing.*;
 
 
 class HelperFunctions {
+
+    /**
+     * ASCII digit runs compare as integers, so large values never overflow.
+     * Every other character compares alphabetically, ignoring case.
+     * Extra leading zeros break ties only when the two values are otherwise equal.
+     */
+    public static final Comparator<String> NATURAL_ORDER = HelperFunctions::compareNatural;
+
+    public static int compareNatural(String a, String b) {
+        if (a == b) return 0;
+        if (a == null) return -1;
+        if (b == null) return 1;
+
+        int i = 0;
+        int j = 0;
+        int zeroBias = 0;
+        while (i < a.length() && j < b.length()) {
+            char ca = a.charAt(i);
+            char cb = b.charAt(j);
+            if (ca >= '0' && ca <= '9' && cb >= '0' && cb <= '9') {
+                int startA = i;
+                int startB = j;
+                while (i < a.length() && a.charAt(i) == '0') i++;
+                while (j < b.length() && b.charAt(j) == '0') j++;
+                int sigA = i;
+                int sigB = j;
+                while (i < a.length() && a.charAt(i) >= '0' && a.charAt(i) <= '9') i++;
+                while (j < b.length() && b.charAt(j) >= '0' && b.charAt(j) <= '9') j++;
+                int cmp = Integer.compare(i - sigA, j - sigB);
+                if (cmp == 0) {
+                    cmp = a.substring(sigA, i).compareTo(b.substring(sigB, j));
+                }
+                if (cmp != 0) return cmp;
+                if (zeroBias == 0) {
+                    zeroBias = Integer.compare(i - startA, j - startB);
+                }
+            } else {
+                int cmp = Character.compare(Character.toUpperCase(ca), Character.toUpperCase(cb));
+                if (cmp != 0) return cmp;
+                i++;
+                j++;
+            }
+        }
+        int tail = Integer.compare(a.length() - i, b.length() - j);
+        return tail != 0 ? tail : zeroBias;
+    }
 
     public static Map<String, List<String>> loadConfigMap(String JDBC_URL_local) {
 		Map<String, List<String>> map = new LinkedHashMap<>(); // preserves the order of categories
@@ -52,6 +99,11 @@ class HelperFunctions {
 		} catch (SQLException e) {
 			System.err.println("Error loading configMap from local DB");
 			e.printStackTrace();
+		}
+		for (List<String> items : map.values()) {
+			if (items.size() > 1) {
+				items.subList(1, items.size()).sort(NATURAL_ORDER);
+			}
 		}
         map.put("Subject", getCleanSubjects(map));
 		return map;

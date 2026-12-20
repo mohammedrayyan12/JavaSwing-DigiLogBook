@@ -88,6 +88,7 @@ public class OptionsManager {
             System.err.println("Error fetching items for category: " + category);
             e.printStackTrace();
         }
+        items.sort(HelperFunctions.NATURAL_ORDER);
         return items;
     }    
 
