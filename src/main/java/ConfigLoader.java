@@ -1,9 +1,10 @@
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -19,6 +20,7 @@ class ConfigLoader {
 
     // A single, static instance of Properties accessible application-wide
     static final Properties config = new Properties();
+    private static final Object CONFIG_LOCK = new Object();
 
     // --- Persistence Setup (Safe Location ) ---
     private static final String APP_DIR_NAME = "DigiLogBook";
@@ -113,12 +115,20 @@ class ConfigLoader {
      * Saves the current state of the properties object to the config file.
      */
     public static void saveProperties() {
-        try (FileWriter writer = new FileWriter(CONFIG_FILE_PATH.toFile())) { // Use try-with-resources
-            config.store(writer, "Configuration settings updated by user interface");
-        } catch (IOException ioException) {
-            ioException.printStackTrace();
-            // Use a standard Swing way to notify the user of a critical failure
-            JOptionPane.showMessageDialog(null, "Failed to write config file.", "File Save Error", JOptionPane.ERROR_MESSAGE);
+
+        synchronized (CONFIG_LOCK) {
+            try (BufferedWriter writer = Files.newBufferedWriter(
+                    CONFIG_FILE_PATH, StandardCharsets.UTF_8)) {
+                config.store(writer, "Configuration settings updated by user interface");
+            } catch (IOException ioException) {
+                ioException.printStackTrace();
+                JOptionPane.showMessageDialog(
+                        null,
+                        "Failed to write config file.",
+                        "File Save Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }
         }
     }
     
@@ -156,11 +166,9 @@ class ConfigLoader {
     }
 
     
-    public static void setLocalLastRunDateToNow() throws IOException {
+    public static void setLocalLastRunDateToNow() {
         config.setProperty("local.auto.delete.last.run.date", LocalDate.now().toString());
-        try (FileWriter writer = new FileWriter(CONFIG_FILE_PATH.toFile())) {
-            config.store(writer, "Configuration settings updated by user interface");
-        }
+        saveProperties();
     }
 
     public static LocalDate getCloudLastRunDate() {
@@ -171,38 +179,24 @@ class ConfigLoader {
         return LocalDate.parse(dateStr);
     }
 
-    public static void setCloudLastRunDateToNow() throws IOException {
+    public static void setCloudLastRunDateToNow() {
         config.setProperty("cloud.auto.delete.last.run.date", LocalDate.now().toString());
-        try (FileWriter writer = new FileWriter(CONFIG_FILE_PATH.toFile())) {
-            config.store(writer, "Configuration settings updated by user interface");
-        }
+        saveProperties();
     }
     
     public static void setAutoSaveDirectory(String location) {
         config.setProperty("auto.save.records.directory", location);
-        try (FileWriter writer = new FileWriter(CONFIG_FILE_PATH.toFile())) {
-            config.store(writer, "Configuration settings updated by user interface");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        saveProperties();
     }
 
     public static void setAutoDeleteDuration(String property,String duration) {
         config.setProperty(property, duration);
-        try (FileWriter writer = new FileWriter(CONFIG_FILE_PATH.toFile())) {
-            config.store(writer, "Configuration settings updated by user interface");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        saveProperties();
     }
 
     public static void setAutoSaveFeature(String property, String isSelected) {
         config.setProperty(property, isSelected);
-        try (FileWriter writer = new FileWriter(CONFIG_FILE_PATH.toFile())) {
-            config.store(writer, "Configuration settings updated by user interface");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        saveProperties();
     }
 
 }

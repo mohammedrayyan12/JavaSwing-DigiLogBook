@@ -30,11 +30,8 @@ class autoDelete {
         String durationLocal = ConfigLoader.config.getProperty("local.auto.delete.duration");
 
         if (lastRun == null) { // No previous deletions
-            try {
-                ConfigLoader.setLocalLastRunDateToNow();
-            } catch (IOException e) {
-                e.printStackTrace();
-            } 
+            ConfigLoader.setLocalLastRunDateToNow();
+            
             return;
         }
 
@@ -195,12 +192,9 @@ class autoDelete {
         String durationCloud = ConfigLoader.config.getProperty("cloud.auto.delete.duration");
 
         if (lastRun == null) { // No previous deletions
-            try {
-                ConfigLoader.setCloudLastRunDateToNow();
-                System.out.println("✓ Cloud Maintenance Timestamp Updated.");
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            ConfigLoader.setCloudLastRunDateToNow();
+            System.out.println("✓ Cloud Maintenance Timestamp Updated.");
+
             return;
         }
  
@@ -233,12 +227,8 @@ class autoDelete {
         }
         
         // Record it in config file
-        try {
-            ConfigLoader.setCloudLastRunDateToNow();
-            System.out.println("✓ Cloud Maintenance Timestamp Updated.");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        ConfigLoader.setCloudLastRunDateToNow();
+        System.out.println("✓ Cloud Maintenance Timestamp Updated.");
 
         System.out.println("Cloud DB auto-delete and sync complete.");
     }
