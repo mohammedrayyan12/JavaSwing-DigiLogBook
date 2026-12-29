@@ -185,6 +185,7 @@ public class OptionsManager {
 
                     // pop an error back on the UI thread
                     HelperFunctions.showSyncStatusDialog(
+                        null,
                         "Cloud sync failed for " + category + ". Local changes saved.", 
                         javax.swing.JOptionPane.WARNING_MESSAGE
                     );

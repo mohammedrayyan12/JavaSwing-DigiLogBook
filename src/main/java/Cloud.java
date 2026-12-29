@@ -13,6 +13,7 @@ import javax.swing.JOptionPane;
 
 // JSON parsing
 import com.google.gson.Gson;
+import java.awt.Component;
 import java.lang.reflect.Type;
 import com.google.gson.reflect.TypeToken;
 
@@ -98,7 +99,7 @@ class CloudDataBaseInfo {
      * It does NOT save the configuration or display dialogs.
      * * @return true if the connection is successful, false otherwise.
      */
-    public static boolean verification(String cloudUrl, String cloudKey, String adminKey) {
+    public static boolean verification(String cloudUrl, String cloudKey, String adminKey, Component parent) {
         
         // We send an empty request to see if the cloud responds
         try {
@@ -106,18 +107,24 @@ class CloudDataBaseInfo {
             
             // If the function returns, the keys are valid
             if (result) {
-                JOptionPane.showMessageDialog(null, 
-                    "Cloud Connection Validated.\nConfiguration saved.", 
-                    "Success", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(
+                    parent, 
+                    "Cloud connection validated.\nSetting things up...", 
+                    "Success", 
+                    JOptionPane.INFORMATION_MESSAGE
+                );
                 return true;
             } else {
                 throw new Exception("Invalid response from Cloud.");
             }
             
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(null, 
+            JOptionPane.showMessageDialog(
+                parent, 
                 "Verification Failed.\nPlease check your URL, Anon Key, and Admin Key.", 
-                "Error", JOptionPane.ERROR_MESSAGE);
+                "Error", 
+                JOptionPane.ERROR_MESSAGE
+            );
             return false;
         }
     }

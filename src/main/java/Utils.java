@@ -160,10 +160,10 @@ class HelperFunctions {
         syncDialog.setVisible(true);
     }
 
-    public static void showSyncStatusDialog(String message, int messageType) {
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            javax.swing.JOptionPane.showMessageDialog(
-                null, 
+    public static void showSyncStatusDialog(Component parent, String message, int messageType) {
+        SwingUtilities.invokeLater(() -> {
+            JOptionPane.showMessageDialog(
+                parent, 
                 message, 
                 "Sync Status", 
                 messageType
@@ -564,12 +564,26 @@ class HelperFunctions {
     listPanel.repaint();
 }
 
-    public static void styleLinkButton(JButton button) {
+    public static void styleLinkButton(JButton button, Color normalFg, Color hoverFg) {
+        button.setFont(new Font("Arial", Font.BOLD, 18));
+        button.setForeground(normalFg);
         button.setContentAreaFilled(false);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
-        button.setOpaque(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setFont(button.getFont().deriveFont(12f));
+
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseEntered(java.awt.event.MouseEvent e) {
+                button.setForeground(hoverFg);
+            }
+
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                button.setForeground(normalFg);
+            }
+        });
     }
 }
 
