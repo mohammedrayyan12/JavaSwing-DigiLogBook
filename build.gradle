@@ -18,6 +18,12 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.10.1'
 }
 
+processResources {
+    from(rootProject.file('CHANGELOG.md')) {
+        into 'META-INF'
+    }
+}
+
 shadowJar {
     archiveBaseName.set('JavaSwing-DigiLogBook')
     manifest {
