@@ -165,6 +165,14 @@ class ConfigLoader {
         return config.getProperty("project.url");
     }
 
+    public static void setVersion(String type, String version) {
+        if (version == null) {
+            config.remove(type);
+        } else {
+            config.setProperty(type, version);
+        }
+        saveProperties();;
+    }
     
     public static void setLocalLastRunDateToNow() {
         config.setProperty("local.auto.delete.last.run.date", LocalDate.now().toString());

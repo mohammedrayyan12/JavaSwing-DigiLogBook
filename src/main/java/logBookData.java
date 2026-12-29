@@ -1,4 +1,5 @@
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import java.awt.*;
@@ -7,12 +8,13 @@ import java.awt.event.*;
 import java.io.File;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.sql.*;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.prefs.Preferences;
 import java.util.stream.Stream;
 
 class DataPlace {
@@ -34,7 +37,9 @@ class DataPlace {
 	static JButton exportButton;
     private JPanel datePanel;
 
+	private static String notesText;
 
+	private static final Preferences prefs = UpdateService.prefs;
 	// Store the generated combos to retrieve values for filtering
 	static List<JComboBox<String>> dynamicCombos = new ArrayList<>();
 
@@ -61,7 +66,28 @@ class DataPlace {
 		jf.setVisible(true);
 	}
 
-	
+	public static String getChangelogContent() {
+		if (notesText != null) {
+			return notesText;
+		}
+
+		String loaded = null;
+		try (InputStream is = DataPlace.class.getResourceAsStream("/META-INF/CHANGELOG.md")) {
+			if (is != null) {
+				String text = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+				if (!text.isEmpty()) {
+					loaded = text;
+				}
+			}
+		} catch (Exception e) {
+			notesText = "Unable to load changelog.";
+			return notesText;
+		}
+
+		notesText = (loaded != null) ? loaded : "No changelog available.";
+		return notesText;
+	}
+
 	private static String getLatestLocalTimestamp(Connection localConn,String in_out) {
 		String sql = String.format("SELECT MAX(%s) FROM %s", in_out, ConfigLoader.config.getProperty("LOCAL_TABLE"));
 
@@ -142,6 +168,13 @@ class DataPlace {
 			e.printStackTrace();
 			HelperFunctions.showSyncStatusDialog(
 				"Database Error: " + e.getMessage(),
+				JOptionPane.ERROR_MESSAGE
+			);
+			return false;
+		} catch (Exception e) {
+			e.printStackTrace();
+			HelperFunctions.showSyncStatusDialog(
+				"Error: " + e.getMessage(),
 				JOptionPane.ERROR_MESSAGE
 			);
 			return false;
@@ -913,6 +946,9 @@ class DataPlace {
 									System.out.println("Initiating Cloud Wipe...");
 									CloudAPI.callEdgeFunction("teardown-db", "{}");
 								}
+
+								// Clear Prefs stored
+								ExpiringPrefs.deleteAppPrefs();
 								
 								JOptionPane.showMessageDialog(null, "System reset successful. Terminating.");
 
@@ -1035,6 +1071,31 @@ class DataPlace {
 		contentPanel.add(buttonPanel);
 		view.add(contentPanel, BorderLayout.CENTER);
 
+		JPanel updatePanel = new JPanel(new BorderLayout());
+		updatePanel.setOpaque(false);
+		updatePanel.setBorder(new EmptyBorder(8, 16, 12, 16));
+
+		JButton currentVersion = new JButton(ConfigLoader.config.getProperty("version"));
+		HelperFunctions.styleLinkButton(currentVersion);
+		currentVersion.setEnabled(false);
+		updatePanel.add(currentVersion, BorderLayout.WEST);
+
+		JPanel linksPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
+		linksPanel.setOpaque(false);
+
+		JButton vUpdate = new JButton("Check for updates ?");
+		HelperFunctions.styleLinkButton(vUpdate);
+		linksPanel.add(vUpdate);
+
+		// release Note
+		JButton releaseNotesButton = new JButton("CHANGELOG");
+		HelperFunctions.styleLinkButton(releaseNotesButton);
+		linksPanel.add(releaseNotesButton);
+
+		updatePanel.add(linksPanel, BorderLayout.CENTER);
+
+		view.add(updatePanel, BorderLayout.SOUTH);
+
 		jf.add(view);
 
         addLogBook.addActionListener(e -> {
@@ -1055,7 +1116,7 @@ class DataPlace {
 			} else {
                 Object[] options = {"Verify","Maybe Later"};
                 int choice = JOptionPane.showOptionDialog(
-                    null, 
+                    jf,
                     "Cloud Database is not Configured or Verified.", 
                     "Verification Required", 
                     JOptionPane.OK_CANCEL_OPTION, 
@@ -1071,8 +1132,57 @@ class DataPlace {
                 }
             }
         });
-   
-    }
+
+		vUpdate.addActionListener(e -> {
+			UpdateService.update(jf);
+		});
+
+		releaseNotesButton.addActionListener(e -> {
+			String notesText = getChangelogContent();
+
+			JDialog dialog = new JDialog(jf, "CHANGELOG", true);
+			dialog.setLayout(new BorderLayout());
+
+			JPanel content = new JPanel(new BorderLayout());
+			content.setBorder(BorderFactory.createEmptyBorder(12, 14, 6, 14));
+
+			JTextArea textArea = new JTextArea(notesText);
+			textArea.setEditable(false);
+			textArea.setLineWrap(true);
+			textArea.setWrapStyleWord(true);
+			textArea.setOpaque(false);
+
+			JScrollPane scrollPane = new JScrollPane(textArea);
+			scrollPane.setOpaque(false);
+			scrollPane.getViewport().setOpaque(false);
+			scrollPane.setBorder(BorderFactory.createEmptyBorder());
+
+			// BorderLayout.CENTER expands/shrinks dynamically as the dialog resizes
+			content.add(scrollPane, BorderLayout.CENTER);
+			dialog.add(content, BorderLayout.CENTER);
+
+			JButton closeButton = new JButton("Close");
+			closeButton.addActionListener(ee -> dialog.dispose());
+
+			JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+			footer.add(closeButton);
+
+			dialog.add(footer, BorderLayout.SOUTH);
+
+			dialog.setSize(420, 360);
+			dialog.setMinimumSize(new Dimension(280, 160));
+			dialog.setLocationRelativeTo(jf);
+			dialog.setVisible(true);
+		});
+
+		boolean isNewUpdate = prefs.getBoolean("newUpdate", false);
+
+		if (isNewUpdate) {
+			prefs.remove("newUpdate");
+
+			SwingUtilities.invokeLater(releaseNotesButton::doClick);
+		}
+	}
 
 
 

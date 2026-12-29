@@ -563,6 +563,14 @@ class HelperFunctions {
     listPanel.revalidate();
     listPanel.repaint();
 }
+
+    public static void styleLinkButton(JButton button) {
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+        button.setOpaque(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
 }
 
 
