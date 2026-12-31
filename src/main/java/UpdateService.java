@@ -68,7 +68,11 @@ public class UpdateService {
         if (!toUpdate) {
             return;
         }
-        
+
+        if (assets != null) { 
+            prefs.put("releaseAssets", assets.toString());
+        }
+
         // Update available, confirmation to download
         int isDownload = JOptionPane.showConfirmDialog(
             jf,
@@ -100,10 +104,6 @@ public class UpdateService {
                         JOptionPane.WARNING_MESSAGE
                     );
                 }   
-            }
-        } else {
-            if (assets != null) {
-                prefs.put("releaseAssets", assets.toString());
             }
         }
     }
