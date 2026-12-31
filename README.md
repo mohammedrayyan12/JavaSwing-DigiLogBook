@@ -66,12 +66,19 @@ Starting with **v2.0**, the application moved from flat-file storage to a cloud-
 - **Auto-Table Creation**: Tables created automatically on first verification
 - **Better Error Handling**: Comprehensive feedback for cloud operations
 
+### 🔄 **Self-Updating Desktop Client (Added in v2.2)**
+
+- **OS-Aware Asset Resolution**: Looks for `.exe` on Windows (with a prompt if falling back to `.jar`) and `.jar` on Linux, with missing-file error handling
+- **Safe Swap & Relaunch**: Uses platform-specific exit, replace, and relaunch scripts after download
+- **Cached GitHub Checks**: Checks for releases with a cache TTL to avoid hitting API rate limits
+- **Footer Controls**: Shows the current version alongside **Check for updates ?** and **CHANGELOG**
+
 ### 🎨 **Enhanced User Experience**
 
+- **Refreshed Home Screen**: Slate-navy and ruled-paper styling *(v2.2)*
 - **Configuration Details Tab**: Manage categories and **edit individual options** within each category *(added in v2.1)*
 - **Subject-Department Mapping**: Tag subjects with department codes using `{ }` (e.g., `Subject Name {dept1, dept2}`) to link it to multiple departments for [client-side](https://github.com/mohammedrayyan12/JavaSwing-SessionTracker) filtering *(added in v2.1)*
 - **Dynamic Dropdown Filters**: Automatically updates based on your saved configuration
-- **Real-Time UI & Cloud Feedback**: Instant UI refreshes and clearer status feedback during cloud operations
 
 ---
 
@@ -154,8 +161,8 @@ Starting with **v2.0**, the application moved from flat-file storage to a cloud-
 
 ```bash
 # Download the latest release from GitHub Releases
-# Double-click DigiLogBook-v<version>.jar or run:
-java -jar DigiLogBook-v<version>.jar
+# Open a terminal in the downloaded folder and run
+java -jar DigiLogBook.jar
 ```
 
 #### Option 2: Build from Source
@@ -451,7 +458,7 @@ CREATE TABLE configuration_options (
 <p><i>Cloud database setup with Project URL, Anon Key, and Admin Key</i></p>
 </div>
 
-### Configuration Management (NEW!)
+### Configuration Management
 <div align="center">
 <img src="images/screenshot-settings-configurations.png" alt="Configuration Manager" width="700"/>
 <p><i>Dynamic schema & category management interface</i></p>
@@ -463,7 +470,7 @@ CREATE TABLE configuration_options (
 <p><i>Auto Save/Delete disabled state</i></p>
 
 <img src="images/screenshot-settings-AD_enable.png" alt="Settings - Enabled" width="700"/>
-<p><i>Auto Save/Delete enabled with testing mode indicator</i></p>
+<p><i>Auto Save/Delete enabled with directory, cleanup durations and last cleanup dates</i></p>
 </div>
 
 ### Data View with Filters
@@ -471,6 +478,28 @@ CREATE TABLE configuration_options (
 <img src="images/screenshot-view.png" alt="Data View" width="700"/>
 <p><i>Session groups with dynamic filtering and export options</i></p>
 </div>
+
+### Changelog Viewer
+<div align="center">
+<img src="images/screenshot-changelog.png" alt="Changelog Viewer" width="700"/>
+<p><i>In-app CHANGELOG, opened from the home screen footer</i></p>
+</div>
+
+### App Updates
+<details>
+<summary><b>View the self-update flow</b></summary>
+<br>
+<div align="center">
+<img src="images/screenshot-update-available.png" alt="Update Available" width="700"/>
+<p><i>A new version is available</i></p>
+
+<img src="images/screenshot-update-fallback.png" alt="JAR Fallback Prompt" width="700"/>
+<p><i>Windows: prompt to use the .jar when no .exe is found</i></p>
+
+<img src="images/screenshot-update-downloading.png" alt="Downloading Update" width="700"/>
+<p><i>Download progress</i></p>
+</div>
+</details>
 
 ---
 
@@ -487,6 +516,7 @@ DigiLogBook/
 │   ├── ConfigLoader.java         # Configuration management
 │   ├── OptionsManager.java       # Configuration options sync
 │   ├── Cloud.java                # Edge Functions communication & cloud setup
+|   ├── UpdateService.java        # Check & download app updates
 │   ├── Utils.java                # Utility classes
 │   │   ├── ExportCsvPdf          # Export functionality
 │   │   └── DatePicker            # Custom calendar widget

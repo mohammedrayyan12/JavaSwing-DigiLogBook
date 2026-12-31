@@ -177,14 +177,17 @@ You need to add these **exact secret names**:
 
 ### 3.4 Visual Guide
 
+**Click "Add secret" in Edge Functions settings**
+<br>
 ![Add Secret Step 1](images/setup-secret-add.png)
-*Click "Add secret" in Edge Functions settings*
 
+**Enter secret name and value**
+<br>
 ![Add Secret Step 2](images/setup-secret-form.png)
-*Enter secret name and value*
 
+**All 3 secrets successfully configured**
+<br>
 ![All Secrets Added](images/setup-secrets-complete.png)
-*All 3 secrets successfully configured*
 
 ---
 
@@ -239,11 +242,13 @@ You should see:
 
 **Visual Guide:**
 
+**Enter your Supabase credentials**
+<br>
 ![Add Cloud Info](images/screenshot-cloud-config.png)
-*Enter your Supabase credentials*
 
+**Successfully connected and verified!**
+<br>
 ![Verified Success](images/setup-app-verified.png)
-*Successfully connected and verified!*
 
 ---
 
